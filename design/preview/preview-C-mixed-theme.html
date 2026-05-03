@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>风格C：混合主题博客预览</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root, [data-theme="light"] {
+    --bg-primary: #FFFFFF;
+    --bg-secondary: #F9FAFB;
+    --bg-tertiary: #F3F4F6;
+    --bg-elevated: #FFFFFF;
+    --border-default: #E5E7EB;
+    --border-subtle: #F0F0F2;
+    --text-primary: #111827;
+    --text-secondary: #6B7280;
+    --text-tertiary: #9CA3AF;
+    --accent-primary: #3B82F6;
+    --accent-hover: #2563EB;
+    --accent-muted: rgba(59,130,246,0.1);
+    --header-bg: rgba(255,255,255,0.85);
+    --code-bg: #1E293B;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.08);
+    --glow: none;
+    --tag-fe-bg: #DBEAFE; --tag-fe-text: #1D4ED8;
+    --tag-be-bg: #D1FAE5; --tag-be-text: #059669;
+    --tag-design-bg: #EDE9FE; --tag-design-text: #7C3AED;
+    --tag-essay-bg: #FEF3C7; --tag-essay-text: #D97706;
+  }
+  [data-theme="dark"] {
+    --bg-primary: #0C0C0E;
+    --bg-secondary: #131316;
+    --bg-tertiary: #1C1C21;
+    --bg-elevated: #242429;
+    --border-default: #2C2C34;
+    --border-subtle: #1F1F25;
+    --text-primary: #EDEDEF;
+    --text-secondary: #8B8B92;
+    --text-tertiary: #5C5C65;
+    --accent-primary: #3B82F6;
+    --accent-hover: #60A5FA;
+    --accent-muted: rgba(59,130,246,0.2);
+    --header-bg: rgba(12,12,14,0.85);
+    --code-bg: #0D0D12;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.4);
+    --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.5);
+    --glow: radial-gradient(circle at 50% 0%, rgba(59,130,246,0.08) 0%, transparent 60%);
+    --tag-fe-bg: #1E3A5F; --tag-fe-text: #60A5FA;
+    --tag-be-bg: #14332A; --tag-be-text: #34D399;
+    --tag-design-bg: #2D2150; --tag-design-text: #A78BFA;
+    --tag-essay-bg: #3D2E0A; --tag-essay-text: #FBBF24;
+  }
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    transition: background-color 0.3s ease, color 0.3s ease,
+                border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-primary); color: var(--text-primary);
+    line-height: 1.7; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-primary); text-decoration: none; }
+  a:hover { color: var(--accent-hover); }
+
+  /* Header */
+  .header {
+    position: sticky; top: 0; z-index: 100; height: 64px;
+    background: var(--header-bg); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 48px;
+  }
+  .header-logo { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+  .header-nav { display: flex; gap: 32px; }
+  .header-nav a { font-size: 15px; font-weight: 500; color: var(--text-secondary); transition: color 0.15s; }
+  .header-nav a:hover, .header-nav a.active { color: var(--text-primary); }
+  .header-nav a.active { font-weight: 600; }
+  .header-right { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary); background: transparent;
+    border: none; cursor: pointer; font-size: 18px;
+  }
+  .icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+
+  /* Theme Toggle */
+  .theme-toggle {
+    width: 40px; height: 40px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg-tertiary); border: 1px solid var(--border-default);
+    cursor: pointer; font-size: 18px; color: var(--text-primary);
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  .theme-toggle:hover { border-color: var(--accent-primary); }
+  .theme-toggle .icon { display: inline-block; transition: transform 0.3s cubic-bezier(0.4,0,0.2,1); }
+  .theme-toggle:active .icon { transform: rotate(180deg) scale(0.8); }
+
+  .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+  /* Hero Glow (dark only) */
+  .hero-glow {
+    position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 350px; background: var(--glow); pointer-events: none;
+  }
+
+  /* Hero */
+  .hero { padding: 80px 0 56px; position: relative; }
+  .hero-greeting { font-size: 15px; color: var(--text-secondary); margin-bottom: 12px; }
+  .hero-title { font-size: 48px; font-weight: 750; line-height: 1.1; letter-spacing: -0.025em; margin-bottom: 16px; }
+  .hero-desc { font-size: 18px; color: var(--text-secondary); max-width: 540px; margin-bottom: 28px; }
+  .hero-actions { display: flex; gap: 12px; }
+  .btn-primary {
+    padding: 10px 24px; background: var(--accent-primary); color: #fff;
+    border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost {
+    padding: 10px 24px; background: transparent;
+    border: 1px solid var(--border-default); color: var(--text-primary);
+    border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--text-tertiary); }
+
+  /* Filter */
+  .filter-bar { display: flex; gap: 8px; padding: 24px 0 20px; flex-wrap: wrap; }
+  .filter-tag {
+    padding: 5px 14px; border-radius: 9999px; font-size: 13px; font-weight: 600;
+    border: 1px solid var(--border-default); background: var(--bg-primary);
+    color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+  }
+  .filter-tag:hover { border-color: var(--text-tertiary); color: var(--text-primary); }
+  .filter-tag.active { background: var(--accent-primary); color: #fff; border-color: var(--accent-primary); }
+
+  /* Section */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin: 40px 0 20px; }
+  .section-title { font-size: 22px; font-weight: 700; }
+  .section-link { font-size: 14px; color: var(--text-secondary); }
+
+  /* Cards */
+  .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-bottom: 48px; }
+  .card {
+    background: var(--bg-secondary); border: 1px solid var(--border-default);
+    border-radius: 8px; padding: 24px;
+    box-shadow: var(--shadow-card); cursor: pointer; transition: all 0.2s ease;
+  }
+  .card:hover {
+    transform: translateY(-2px); box-shadow: var(--shadow-card-hover);
+    border-color: var(--accent-primary);
+  }
+  .card-tag {
+    display: inline-block; padding: 3px 12px; border-radius: 9999px;
+    font-size: 11px; font-weight: 600; margin-bottom: 14px;
+  }
+  .tag-fe { background: var(--tag-fe-bg); color: var(--tag-fe-text); }
+  .tag-be { background: var(--tag-be-bg); color: var(--tag-be-text); }
+  .tag-design { background: var(--tag-design-bg); color: var(--tag-design-text); }
+  .tag-essay { background: var(--tag-essay-bg); color: var(--tag-essay-text); }
+  .card-title {
+    font-size: 18px; font-weight: 600; line-height: 1.35; margin-bottom: 8px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-desc {
+    font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta { font-size: 12px; color: var(--text-tertiary); }
+
+  /* Page Label */
+  .page-label {
+    text-align: center; padding: 28px 0; font-size: 14px; font-weight: 600;
+    color: var(--accent-primary); letter-spacing: 0.05em; text-transform: uppercase;
+    border: 1px dashed var(--border-default); border-radius: 8px;
+    margin: 64px 0 48px; background: var(--bg-secondary);
+  }
+
+  /* Article */
+  .article-section { padding: 48px 0; }
+  .article-back { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; display: inline-block; }
+  .article-back:hover { color: var(--accent-primary); }
+  .article-header { max-width: 700px; margin-bottom: 40px; }
+  .article-header h1 { font-size: 36px; font-weight: 700; line-height: 1.2; margin: 12px 0; letter-spacing: -0.02em; }
+  .article-meta { font-size: 14px; color: var(--text-tertiary); }
+  .article-layout { display: grid; grid-template-columns: 1fr 240px; gap: 64px; }
+  .article-content { max-width: 700px; }
+  .article-content h2 { font-size: 28px; font-weight: 700; margin: 40px 0 16px; }
+  .article-content p { font-size: 17px; line-height: 1.8; color: var(--text-secondary); margin-bottom: 20px; }
+
+  .code-block { background: var(--code-bg); border-radius: 8px; margin: 24px 0; overflow: hidden; }
+  .code-toolbar {
+    height: 36px; background: rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; font-size: 12px; color: #94A3B8;
+  }
+  .code-body {
+    padding: 20px; font-family: 'JetBrains Mono', monospace;
+    font-size: 14px; line-height: 1.7; color: #E2E8F0; overflow-x: auto;
+  }
+  .ck { color: #C792EA; } .cs { color: #C3E88D; } .cf { color: #82AAFF; }
+
+  /* TOC */
+  .toc { position: sticky; top: 96px; }
+  .toc-title { font-size: 12px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 16px; }
+  .toc-list { list-style: none; }
+  .toc-list li {
+    font-size: 13px; color: var(--text-secondary); padding: 6px 0 6px 12px;
+    border-left: 2px solid var(--border-default); transition: all 0.2s;
+  }
+  .toc-list li.active { color: var(--accent-primary); font-weight: 500; border-left-color: var(--accent-primary); }
+
+  /* Footer */
+  .footer {
+    background: var(--bg-secondary); border-top: 1px solid var(--border-default);
+    padding: 48px 0 24px; margin-top: 64px;
+  }
+  .footer-inner { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+  .footer-brand-name { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .footer-tagline { font-size: 14px; color: var(--text-tertiary); }
+  .footer-links { display: flex; gap: 48px; }
+  .footer-col-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; }
+  .footer-col a { display: block; font-size: 14px; color: var(--text-secondary); margin-bottom: 8px; }
+  .footer-col a:hover { color: var(--accent-primary); }
+  .footer-bottom { border-top: 1px solid var(--border-default); padding-top: 24px; font-size: 13px; color: var(--text-tertiary); text-align: center; }
+
+  /* Banner */
+  .theme-banner {
+    background: var(--accent-muted); border: 1px solid var(--accent-primary);
+    border-radius: 8px; padding: 16px 24px; margin: 24px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; color: var(--text-primary);
+  }
+
+  @media (max-width: 1023px) {
+    .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    .article-layout { grid-template-columns: 1fr; }
+    .toc { display: none; }
+  }
+  @media (max-width: 767px) {
+    .header { padding: 0 16px; }
+    .header-nav { display: none; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .hero-title { font-size: 32px; }
+    .hero { padding: 56px 0 40px; }
+    .container { padding: 0 16px; }
+    .filter-bar { overflow-x: auto; flex-wrap: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">MyBlog</div>
+  <nav class="header-nav">
+    <a href="#" class="active">Blog</a>
+    <a href="#">Projects</a>
+    <a href="#">About</a>
+  </nav>
+  <div class="header-right">
+    <button class="icon-btn">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    </button>
+    <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+      <span class="icon" id="themeIcon">☀️</span>
+    </button>
+    <button class="icon-btn">
+      <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="container">
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <p class="hero-greeting">Hi there 👋</p>
+    <h1 class="hero-title">Code, Design &<br>Everything in Between</h1>
+    <p class="hero-desc">一个前端开发者的个人空间，记录技术成长、设计思考和日常随笔。</p>
+    <div class="hero-actions">
+      <button class="btn-primary">阅读博客</button>
+      <button class="btn-ghost">了解更多</button>
+    </div>
+  </section>
+
+  <div class="theme-banner">
+    <span>💡 点击右上角的 ☀️/🌙 按钮切换明暗主题，实时预览两种风格效果</span>
+  </div>
+
+  <div class="section-header">
+    <h2 class="section-title">最新文章</h2>
+    <a href="#" class="section-link">查看全部 →</a>
+  </div>
+
+  <div class="filter-bar">
+    <span class="filter-tag active">全部</span>
+    <span class="filter-tag">前端</span>
+    <span class="filter-tag">后端</span>
+    <span class="filter-tag">设计</span>
+    <span class="filter-tag">随笔</span>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card">
+      <span class="card-tag tag-fe">前端</span>
+      <h3 class="card-title">Vue 3 Composition API 深度实践</h3>
+      <p class="card-desc">从 ref、reactive 到自定义 Composables，全面掌握 Composition API 的使用技巧。</p>
+      <div class="card-meta">2025-04-28 · 8 min read</div>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-be">后端</span>
+      <h3 class="card-title">Node.js 中的异步编程模式</h3>
+      <p class="card-desc">Promise、async/await、事件循环... 深入理解 Node.js 异步机制的方方面面。</p>
+      <div class="card-meta">2025-04-21 · 12 min read</div>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-design">设计</span>
+      <h3 class="card-title">CSS 变量实现无缝主题切换</h3>
+      <p class="card-desc">利用 CSS Custom Properties 构建灵活的主题系统，支持暗色和亮色模式切换。</p>
+      <div class="card-meta">2025-04-15 · 10 min read</div>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-essay">随笔</span>
+      <h3 class="card-title">开源贡献一年的收获与反思</h3>
+      <p class="card-desc">回顾过去一年参与开源社区的经历，分享从中获得的技术成长和人际连接。</p>
+      <div class="card-meta">2025-04-10 · 7 min read</div>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-fe">前端</span>
+      <h3 class="card-title">TailwindCSS v4 新特性全解析</h3>
+      <p class="card-desc">Tailwind v4 带来了全新的引擎和配置方式，一起来看看有哪些值得关注的变化。</p>
+      <div class="card-meta">2025-04-05 · 9 min read</div>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-be">后端</span>
+      <h3 class="card-title">用 Rust 写一个简单的 HTTP 服务器</h3>
+      <p class="card-desc">从零开始用 Rust 实现一个基础的 HTTP 服务器，理解网络编程的核心概念。</p>
+      <div class="card-meta">2025-03-28 · 15 min read</div>
+    </div>
+  </div>
+
+  <!-- Article Preview -->
+  <div class="page-label">▼ 以下是文章详情页预览 ▼</div>
+
+  <section class="article-section">
+    <a href="#" class="article-back">← 返回博客</a>
+    <div class="article-header">
+      <span class="card-tag tag-design">设计</span>
+      <h1>CSS 变量实现无缝主题切换</h1>
+      <div class="article-meta">2025-04-15 · 10 min read · 作者名</div>
+    </div>
+
+    <div class="article-layout">
+      <div class="article-content">
+        <h2>为什么使用 CSS 变量</h2>
+        <p>CSS 自定义属性（CSS Variables）为我们提供了原生的、无需 JS 运行时的主题切换方案。通过在根元素上定义不同的变量集，我们可以仅通过切换一个属性值来改变整个页面的视觉风格。</p>
+        <p>相比传统的类名切换方案，CSS 变量的优势在于它们可以被继承、可以在媒体查询中使用、并且能配合 transition 实现平滑的过渡动画。</p>
+
+        <h2>实现方案</h2>
+        <p>我们的方案分为三个部分：CSS 变量定义、JavaScript 切换逻辑、以及系统偏好检测。</p>
+
+        <div class="code-block">
+          <div class="code-toolbar">
+            <span>css</span>
+            <span style="cursor:pointer">📋 Copy</span>
+          </div>
+          <div class="code-body">
+<span class="ck">:root</span>, <span class="ck">[data-theme="light"]</span> {
+  <span class="cf">--bg-primary</span>: <span class="cs">#FFFFFF</span>;
+  <span class="cf">--text-primary</span>: <span class="cs">#111827</span>;
+  <span class="cf">--accent</span>: <span class="cs">#3B82F6</span>;
+}
+
+<span class="ck">[data-theme="dark"]</span> {
+  <span class="cf">--bg-primary</span>: <span class="cs">#0C0C0E</span>;
+  <span class="cf">--text-primary</span>: <span class="cs">#EDEDEF</span>;
+  <span class="cf">--accent</span>: <span class="cs">#3B82F6</span>;
+}
+
+<span class="ck">body</span> {
+  <span class="cf">background</span>: <span class="cf">var</span>(<span class="cs">--bg-primary</span>);
+  <span class="cf">color</span>: <span class="cf">var</span>(<span class="cs">--text-primary</span>);
+  <span class="cf">transition</span>: <span class="cs">background-color 0.3s, color 0.3s</span>;
+}
+          </div>
+        </div>
+
+        <h2>系统偏好检测</h2>
+        <p>通过 prefers-color-scheme 媒体查询，我们可以自动匹配用户的系统主题偏好，在用户首次访问时提供最佳体验。</p>
+      </div>
+
+      <aside class="toc">
+        <div class="toc-title">Table of Contents</div>
+        <ul class="toc-list">
+          <li class="active">为什么使用 CSS 变量</li>
+          <li>实现方案</li>
+          <li>系统偏好检测</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-brand-name">MyBlog</div>
+          <p class="footer-tagline">Code, Design & Everything in Between</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <div class="footer-col-title">导航</div>
+            <a href="#">Blog</a><a href="#">Projects</a><a href="#">About</a>
+          </div>
+          <div class="footer-col">
+            <div class="footer-col-title">社交</div>
+            <a href="#">GitHub</a><a href="#">Twitter</a><a href="#">Email</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">© 2025 MyBlog. All rights reserved.</div>
+    </div>
+  </footer>
+</div>
+
+<script>
+function toggleTheme() {
+  const html = document.documentElement;
+  const current = html.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  document.getElementById('themeIcon').textContent = next === 'dark' ? '🌙' : '☀️';
+  localStorage.setItem('theme', next);
+}
+
+// Init theme
+(function() {
+  const stored = localStorage.getItem('theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = stored || (prefersDark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeIcon').textContent = theme === 'dark' ? '🌙' : '☀️';
+})();
+</script>
+
+</body>
+</html>
